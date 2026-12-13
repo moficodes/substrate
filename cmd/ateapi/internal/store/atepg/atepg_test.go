@@ -26,6 +26,7 @@ import (
 // A listing fails as a whole on one undecodable row, so the error has to name
 // the row.
 func TestList_NamesAnUndecodableRow(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")

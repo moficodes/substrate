@@ -36,6 +36,7 @@ import (
 // suite against a copy of the schema partitioned that way, and fails on any
 // schema change or query that would not work in that layout.
 func TestActorsTablePartitionable(t *testing.T) {
+	t.Parallel()
 	// exemptions are statements allowed to read every partition even though
 	// their result lives in one. Do not add one without discussion and
 	// agreement in the community.
@@ -52,14 +53,17 @@ func TestActorsTablePartitionable(t *testing.T) {
 	}
 
 	t.Run("by atespace", func(t *testing.T) {
+		t.Parallel()
 		// A nil table list partitions every table that has an atespace column.
 		runContractSuitePartitioned(t, "atespace", nil, slices.Concat(spansPartitions["atespace"], exemptions))
 	})
 	t.Run("by name", func(t *testing.T) {
+		t.Parallel()
 		runContractSuitePartitioned(t, "name", []string{"actors"}, slices.Concat(spansPartitions["name"], exemptions))
 	})
 
 	t.Run("rejects a unique index that omits the key", func(t *testing.T) {
+		t.Parallel()
 		pool := migratedPool(t, "partitioned-unique")
 		// This also rules out foreign keys onto uid, which need this index.
 		if _, err := pool.Exec(t.Context(), `CREATE UNIQUE INDEX actors_uid_key ON actors (uid)`); err != nil {
@@ -72,6 +76,7 @@ func TestActorsTablePartitionable(t *testing.T) {
 		t.Log(err)
 	})
 	t.Run("rejects a query that omits the key", func(t *testing.T) {
+		t.Parallel()
 		var got string
 		pool, tables := partitionedPool(t, "partitioned-fanout", "atespace", []string{"actors"})
 		check := newFanOutCheck("atespace", tables, nil, pool, func(format string, args ...any) { got = fmt.Sprintf(format, args...) })
@@ -87,6 +92,7 @@ func TestActorsTablePartitionable(t *testing.T) {
 		t.Log(got)
 	})
 	t.Run("rejects a multi-valued predicate", func(t *testing.T) {
+		t.Parallel()
 		var got string
 		pool, tables := partitionedPool(t, "partitioned-multi", "atespace", []string{"actors"})
 		check := newFanOutCheck("atespace", tables, nil, pool, func(format string, args ...any) { got = fmt.Sprintf(format, args...) })
@@ -126,14 +132,14 @@ func runContractSuitePartitioned(t *testing.T, key string, tables []string, allo
 	pool, tables := partitionedPool(t, schema, key, tables)
 	check := newFanOutCheck(key, tables, allowed, pool, t.Errorf)
 	traced := openPool(t, schema, check)
+	p, err := NewPersistence(t.Context(), traced)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.Close)
+	setTestPolicyManager(t, p)
 	storecontract.RunContractTests(t, func(t *testing.T) store.Interface {
-		p, err := NewPersistence(t.Context(), traced)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(p.Close)
-		clearAll(t, p)
-		setTestPolicyManager(t, p)
+		clearTables(t, pool)
 		return p
 	})
 	// A table the suite never reads or writes goes unchecked, so a missing
@@ -360,6 +366,8 @@ func openPool(t *testing.T, schema string, tracer pgx.QueryTracer) *pgxpool.Pool
 	if err != nil {
 		t.Fatal(err)
 	}
+	cfg.MaxConns = atepgTestPoolMaxConns
+	cfg.MinConns = 0
 	cfg.ConnConfig.RuntimeParams["search_path"] = pgx.Identifier{schema}.Sanitize()
 	cfg.ConnConfig.Tracer = tracer
 	pool, err := pgxpool.NewWithConfig(t.Context(), cfg)

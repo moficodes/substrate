@@ -37,6 +37,7 @@ func createTestActorTemplate(t *testing.T, s *Persistence, atespace, name string
 }
 
 func TestUpdateActorTemplate_ConcurrentWriteReturnsConflict(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")
@@ -80,6 +81,7 @@ func TestUpdateActorTemplate_ConcurrentWriteReturnsConflict(t *testing.T) {
 }
 
 func TestGetActorTemplate_BackfillsDefaults(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")
@@ -118,6 +120,7 @@ func TestGetActorTemplate_BackfillsDefaults(t *testing.T) {
 }
 
 func TestUpdateActorTemplate_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	ref := resources.ActorTemplateRef{Atespace: "team-a", Name: "template-a"}
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.ActorTemplate {

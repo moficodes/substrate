@@ -26,6 +26,7 @@ import (
 )
 
 func TestUpdateActor_ConcurrentWriteReturnsConflict(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")
@@ -77,6 +78,7 @@ func TestUpdateActor_ConcurrentWriteReturnsConflict(t *testing.T) {
 // atespace doesn't exist (including a concurrently-deleted one), with the
 // foreign key closing the TOCTOU window around a separate existence check.
 func TestCreateActor_MissingAtespace_FailedPrecondition(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 
@@ -91,6 +93,7 @@ func TestCreateActor_MissingAtespace_FailedPrecondition(t *testing.T) {
 }
 
 func TestListActors_InvalidPageToken(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 
@@ -100,6 +103,7 @@ func TestListActors_InvalidPageToken(t *testing.T) {
 }
 
 func TestListActors_CrossScopePageToken(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 
@@ -145,6 +149,7 @@ func TestListActors_CrossScopePageToken(t *testing.T) {
 }
 
 func TestUpdateActor_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	ref := resources.ActorRef{Atespace: "team-a", Name: "a"}
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.Actor {
