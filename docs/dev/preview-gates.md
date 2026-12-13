@@ -190,9 +190,10 @@ Test gated code both with and without the gate.
   hack/run-e2e-kind.sh -v -args --preview=ALL
   ```
 
-  CI runs e2e lanes with preview gates off and on where the cluster supports
-  both configurations. It requires `--preview` to be passed (even as empty) so
-  a lane cannot silently skip every preview test.
+  CI runs the default e2e lanes across every suite, and the preview lanes
+  (`--preview=ALL`) with `--preview-only` where the cluster supports both
+  configurations. It requires `--preview` to be passed (even as empty) so a
+  lane cannot silently skip every preview test.
 
 ## Graduating or removing a gate
 
