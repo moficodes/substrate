@@ -176,6 +176,7 @@ func mustDeleteDriver(t *testing.T, st store.Interface, name string) {
 }
 
 func TestRPCServiceGetPlugin(t *testing.T) {
+	t.Parallel()
 	st := storetest.SetupPostgresPersistence(t)
 	ctx := t.Context()
 

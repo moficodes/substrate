@@ -115,6 +115,7 @@ func TestSetSpanActorAttributes_NoRecordingSpanIsNoop(t *testing.T) {
 // the actor's full identity once it holds the stored actor, and only the ref
 // when it has not read one.
 func TestActorRPCs_StampSpanIdentity(t *testing.T) {
+	t.Parallel()
 	ref := &ateapi.ObjectRef{Atespace: "team-a", Name: "actor-1"}
 	newService := func(t *testing.T) *RPCService {
 		t.Helper()

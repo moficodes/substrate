@@ -108,6 +108,7 @@ func storedRecords(t *testing.T, ctx context.Context, persistence store.Interfac
 }
 
 func TestInitialActorVolumes(t *testing.T) {
+	t.Parallel()
 	tmpl := &ateapi.ActorTemplate{
 		Volumes: []*ateapi.Volume{
 			{
@@ -154,6 +155,7 @@ func TestInitialActorVolumes(t *testing.T) {
 }
 
 func TestRecordActorVolumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	base := volumeTestActor()
 	dataRecord := provisionedExternalVolumeName(base.GetMetadata().GetUid(), "data-vol")
@@ -253,6 +255,7 @@ func (p *createCountingMockPlugin) CreateVolume(ctx context.Context, req volume.
 }
 
 func TestProvisionActorVolumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	base := volumeTestActor()
 	tmpl := &ateapi.ActorTemplate{
@@ -406,6 +409,7 @@ func TestProvisionActorVolumes(t *testing.T) {
 }
 
 func TestProvisionedExternalVolumeName(t *testing.T) {
+	t.Parallel()
 	const uid = "8ba9b6ee-2e1a-4c0f-9f4e-2f0a0f1c3d55"
 	short := provisionedExternalVolumeName(uid, "data")
 	if !strings.HasPrefix(short, "data-") || len(short) != len("data-")+16 {
@@ -496,6 +500,7 @@ func (t *trackingVolumePlugin) DeleteVolume(ctx context.Context, volumeID string
 }
 
 func TestDeleteActorVolumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	base := volumeTestActor()
 	derived := provisionedExternalVolumeName(base.GetMetadata().GetUid(), "vol1")
@@ -726,6 +731,7 @@ func (m *mockDetachVolumePlugin) DetachVolume(ctx context.Context, volumeID, nod
 }
 
 func TestDetachActorVolumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	tests := []struct {
@@ -983,6 +989,7 @@ func (f *fakeExternalVolumeClassGetter) GetCSIDriver(_ context.Context, name str
 }
 
 func TestResolveExternalVolumeClass(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	evcTmpl := &ateapi.ExternalVolumeTemplate{
 		ExternalVolumeClass: &ateapi.ObjectRef{Name: "gold"},
@@ -1103,6 +1110,7 @@ func TestResolveExternalVolumeClass(t *testing.T) {
 }
 
 func TestActorVolumesFromExternalVolumeClass(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	tmpl := &ateapi.ActorTemplate{
 		Volumes: []*ateapi.Volume{{
@@ -1191,6 +1199,7 @@ func TestActorVolumesFromExternalVolumeClass(t *testing.T) {
 }
 
 func TestLegacyStorageClassTemplateLifecycle(t *testing.T) {
+	t.Parallel()
 	gates := preview.NewForTest(t, string(preview.GateExternalVolumes))
 	ctx := context.Background()
 	st, cleanup := storetest.SetupTestStore(t)
