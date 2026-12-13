@@ -69,6 +69,7 @@ func buildTestServices(t *testing.T, methods ...testMethod) protoreflect.Service
 }
 
 func TestPreviewMethodGates(t *testing.T) {
+	t.Parallel()
 	gates := preview.NewForTest(t, preview.All).Enabled()
 	if len(gates) == 0 {
 		t.Fatal("need a real gate to test PreviewMethodGates")

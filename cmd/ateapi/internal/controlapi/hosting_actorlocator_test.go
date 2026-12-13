@@ -46,6 +46,7 @@ func (f *fakeHostingStore) GetActor(_ context.Context, ref resources.ActorRef) (
 }
 
 func TestActorLocator(t *testing.T) {
+	t.Parallel()
 	const actorUID = "3b9f1e77-2c4d-4a80-91be-6d5c8f0a7e21"
 	actorRef := resources.ActorRef{Atespace: "team-a", Name: "runner"}
 	running := func() *ateapi.Actor {
