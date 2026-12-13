@@ -23,6 +23,7 @@ import (
 )
 
 func TestUpdateWorker_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.Worker {
 			created, err := s.CreateWorker(t.Context(), &ateapi.Worker{Metadata: &ateapi.ResourceMetadata{Name: "w"}})

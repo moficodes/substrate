@@ -38,6 +38,7 @@ func createTestVolume(t *testing.T, s *Persistence) {
 }
 
 func TestUpdateExternalVolumeReferencePolicy_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.ReferencePolicy {
 			createTestVolume(t, s)
@@ -110,6 +111,7 @@ func setupReferencePolicy(t *testing.T, atespaces []string, consumers ...string)
 // TestExternalVolumeReferencePolicy_Grants checks that the grant tables follow
 // the policy through create, update and delete.
 func TestExternalVolumeReferencePolicy_Grants(t *testing.T) {
+	t.Parallel()
 	s, policy := setupReferencePolicy(t, []string{"team-b", "team-c", "team-d"}, "team-b", "team-c")
 	ctx := t.Context()
 	checkPolicyGrants(t, s, []string{"team-b", "team-c"}, false)
@@ -145,6 +147,7 @@ func TestExternalVolumeReferencePolicy_Grants(t *testing.T) {
 // update while the first one runs mutate. The first one must fail with
 // ErrVersionConflict and leave the second one's grants in place.
 func TestUpdateExternalVolumeReferencePolicy_ConcurrentUpdate(t *testing.T) {
+	t.Parallel()
 	s, created := setupReferencePolicy(t, []string{"team-b", "team-c", "team-d"}, "team-b")
 	ctx := t.Context()
 
@@ -171,6 +174,7 @@ func TestUpdateExternalVolumeReferencePolicy_ConcurrentUpdate(t *testing.T) {
 // TestDeleteAtespace_LeavesPolicyGrants checks that deleting a consumer
 // atespace leaves its grant rows, since entries match atespaces by name.
 func TestDeleteAtespace_LeavesPolicyGrants(t *testing.T) {
+	t.Parallel()
 	s, _ := setupReferencePolicy(t, []string{"team-b", "team-c"}, "team-b", "team-c")
 	if _, err := s.DeleteAtespace(t.Context(), "team-b", store.Precondition{}); err != nil {
 		t.Fatalf("DeleteAtespace failed: %v", err)

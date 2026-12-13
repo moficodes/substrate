@@ -16,9 +16,12 @@ package atepg
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"go.ate.dev/substrate/api/ateapi/v1"
 	"go.ate.dev/substrate/cmd/ateapi/internal/authz"
 	"go.ate.dev/substrate/cmd/ateapi/internal/store"
@@ -28,25 +31,99 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// clearAll truncates every table so the next test starts from an empty store
-// without paying for a fresh database. Nothing in production mass-deletes
-// state, so the statement lives here rather than on Persistence.
+// clearTableOrder lists every mutable Substrate and OpenFGA table in
+// foreign-key order so clearTables deletes rows without allocating new
+// relation files via TRUNCATE.
+var clearTableOrder = []string{
+	"external_volume_atespace_grants",
+	"external_volume_all_atespace_grants",
+	"external_volume_reference_policies",
+	"external_volumes",
+	"actor_egress_policies",
+	"actors",
+	"actor_templates",
+	"tags",
+	"atespace_access_policies",
+	"atespaces",
+	"global_access_policy",
+	"worker_assignments",
+	"workers",
+	"leases",
+	"worker_outbox",
+	"worker_outbox_trim",
+	"csi_drivers",
+	"external_volume_classes",
+	"tuple",
+	"changelog",
+	"assertion",
+}
+
+var clearTablesSQL = func() string {
+	stmts := make([]string, len(clearTableOrder))
+	for i, tbl := range clearTableOrder {
+		stmts[i] = "DELETE FROM " + tbl
+	}
+	return strings.Join(stmts, ";\n")
+}()
+
+// verifyClearTablesCoverSchema checks that every non-partition table in the
+// migrated schema is either cleared by clearTables or preserved intentionally
+// across tests (schema_migrations, store, authorization_model).
+func verifyClearTablesCoverSchema(ctx context.Context, pool *pgxpool.Pool) error {
+	covered := map[string]bool{
+		"schema_migrations":   true,
+		"store":               true,
+		"authorization_model": true,
+	}
+	for _, tbl := range clearTableOrder {
+		covered[tbl] = true
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT c.relname
+		FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = current_schema()
+		  AND c.relkind IN ('r', 'p')
+		  AND NOT c.relispartition
+		ORDER BY c.relname`)
+	if err != nil {
+		return fmt.Errorf("listing schema tables: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return fmt.Errorf("scanning schema table name: %w", err)
+		}
+		if !covered[name] {
+			return fmt.Errorf("table %q is missing from clearTableOrder", name)
+		}
+	}
+	return rows.Err()
+}
+
+// clearTables deletes rows from every mutable Substrate and OpenFGA table in
+// foreign-key order without allocating new relation files via TRUNCATE.
+func clearTables(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), clearTablesSQL); err != nil {
+		t.Fatalf("clearing tables: %v", err)
+	}
+}
+
 func clearAll(t *testing.T, p *Persistence) {
 	t.Helper()
-	if _, err := p.pool.Exec(context.Background(), `TRUNCATE atespaces, global_access_policy, atespace_access_policies, actors, actor_egress_policies, actor_templates, tags, external_volumes, external_volume_reference_policies, external_volume_atespace_grants, external_volume_all_atespace_grants, workers, worker_assignments, leases, worker_outbox, worker_outbox_trim, csi_drivers, external_volume_classes, tuple, changelog`); err != nil {
-		t.Fatalf("truncating tables: %v", err)
-	}
+	clearTables(t, p.pool)
 }
 
 func setupPostgresPersistence(t *testing.T) *Persistence {
 	t.Helper()
-	ctx := context.Background()
-	p, err := NewPersistence(ctx, requirePool(t))
-	if err != nil {
-		t.Fatalf("NewPersistence failed: %v", err)
-	}
-	t.Cleanup(p.Close)
-	clearAll(t, p)
+	pool, dropDB := cloneTemplatePool(t)
+	p := NewMigratedPersistence(pool)
+	t.Cleanup(func() {
+		p.Close()
+		dropDB()
+	})
 	setTestPolicyManager(t, p)
 	return p
 }

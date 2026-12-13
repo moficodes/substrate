@@ -42,6 +42,7 @@ func countLeases(t *testing.T, s *Persistence, key string) int {
 // to its own key: an expired row for some other key is the maintenance
 // loop's to remove, not one more DELETE on every workflow's critical path.
 func TestAcquireLease_LeavesOtherKeysExpiredRows(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	if _, err := s.pool.Exec(ctx, `
@@ -61,6 +62,7 @@ func TestAcquireLease_LeavesOtherKeysExpiredRows(t *testing.T) {
 }
 
 func TestCleanupExpiredLeases_RemovesOnlyExpiredRows(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	if _, err := s.pool.Exec(ctx, `
@@ -85,6 +87,7 @@ func TestCleanupExpiredLeases_RemovesOnlyExpiredRows(t *testing.T) {
 // TestCleanupExpiredLeases_DrainsAcrossBatches seeds more expired rows than
 // one batch holds and checks a single pass keeps going until they are gone.
 func TestCleanupExpiredLeases_DrainsAcrossBatches(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	const seeded = leaseCleanupBatch*2 + 7
@@ -116,6 +119,7 @@ func TestCleanupExpiredLeases_DrainsAcrossBatches(t *testing.T) {
 // would, and checks the pass returns without waiting on it and takes the
 // row on the next pass once the lock is gone.
 func TestCleanupExpiredLeases_SkipsLockedRows(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	if _, err := s.pool.Exec(ctx, `
@@ -159,6 +163,7 @@ func TestCleanupExpiredLeases_SkipsLockedRows(t *testing.T) {
 }
 
 func TestAcquireLease_ExpiresAfterHolderStops(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	s.leaseTTL = 200 * time.Millisecond
 	holderCtx, cancelHolder := context.WithCancel(context.Background())
@@ -190,6 +195,7 @@ func TestAcquireLease_ExpiresAfterHolderStops(t *testing.T) {
 // guarantee under real concurrency, which a single-connection unit test
 // can't exercise.
 func TestAcquireLease_ConcurrentTakeover(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	s.leaseTTL = time.Millisecond
 	holderCtx, cancelHolder := context.WithCancel(context.Background())
@@ -237,13 +243,11 @@ func TestAcquireLease_ConcurrentTakeover(t *testing.T) {
 // waits on a row lock. Dials fail after the cancel, so pgx's cancel request
 // cannot stop the INSERT.
 func TestAcquireLease_CanceledLeavesNoLease(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 
-	cfg, err := pgxpool.ParseConfig(containerDSN)
-	if err != nil {
-		t.Fatalf("parsing DSN: %v", err)
-	}
+	cfg := s.pool.Config().Copy()
 	cfg.MaxConns = 1
 	var refuseDials atomic.Bool
 	var dialer net.Dialer
@@ -326,6 +330,7 @@ func waitForQuery(t *testing.T, s *Persistence, query string, pid uint32) {
 
 // TestCleanupExpiredLeases_UsesExpiresAtIndex guards cleanupExpiredLeasesQuery's query plan.
 func TestCleanupExpiredLeases_UsesExpiresAtIndex(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 

@@ -58,6 +58,7 @@ func (f *fakeActorLocator) ActorHostedOnNode(_ context.Context, actor resources.
 // on any other RPC, still goes through OpenFGA. The Authorizer here has no
 // OpenFGA server, so reaching OpenFGA shows up as Internal.
 func TestUnaryServerInterceptor_AteletOnNode(t *testing.T) {
+	t.Parallel()
 	ateletID := installdefaults.SPIFFEID(installdefaults.SystemNamespace, installdefaults.AteletServiceAccount)
 	authorizer := &Authorizer{}
 
@@ -204,6 +205,7 @@ func TestUnaryServerInterceptor_AteletOnNode(t *testing.T) {
 }
 
 func TestNewAteletAuthorizer(t *testing.T) {
+	t.Parallel()
 	ateletID := installdefaults.SPIFFEID(installdefaults.SystemNamespace, installdefaults.AteletServiceAccount)
 	tests := []struct {
 		name    string

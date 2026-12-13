@@ -53,6 +53,7 @@ func createTestTag(t *testing.T, s *Persistence, tagAtespace, tagName string) *a
 }
 
 func TestUpdateTag_CASPreventsDeleteRecreateABA(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")
@@ -85,6 +86,7 @@ func TestUpdateTag_CASPreventsDeleteRecreateABA(t *testing.T) {
 }
 
 func TestCreateTag_TagForeignKeyErrors(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	createTestAtespace(t, s, "team-a")
@@ -100,6 +102,7 @@ func TestCreateTag_TagForeignKeyErrors(t *testing.T) {
 }
 
 func TestUpdateTag_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	ref := resources.TagRef{Atespace: "team-a", Name: "tag-a"}
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.Tag {

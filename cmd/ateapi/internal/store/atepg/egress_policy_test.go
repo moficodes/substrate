@@ -24,6 +24,7 @@ import (
 )
 
 func TestUpdateEgressPolicy_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	ref := resources.ActorRef{Atespace: "team-a", Name: "a"}
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.EgressPolicy {

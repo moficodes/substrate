@@ -24,6 +24,7 @@ import (
 )
 
 func TestExternalVolumeClass_CorruptAndColumnTamper(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, tamperSQL string
 		tamperArg       any

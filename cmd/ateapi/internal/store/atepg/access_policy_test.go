@@ -29,6 +29,7 @@ import (
 )
 
 func TestGlobalAccessPolicy_Lifecycle(t *testing.T) {
+	t.Parallel()
 	p := setupPostgresPersistence(t)
 	ctx := t.Context()
 
@@ -85,6 +86,7 @@ func TestGlobalAccessPolicy_Lifecycle(t *testing.T) {
 }
 
 func TestAtespaceAccessPolicy_LifecycleAndCascade(t *testing.T) {
+	t.Parallel()
 	p := setupPostgresPersistence(t)
 	ctx := t.Context()
 
@@ -187,6 +189,7 @@ func globalTuples(t *testing.T, p *Persistence) []string {
 // TestGlobalAccessPolicy_UpdateIsAtomic checks that the policy row and its
 // OpenFGA tuples commit or roll back together.
 func TestGlobalAccessPolicy_UpdateIsAtomic(t *testing.T) {
+	t.Parallel()
 	p := setupPostgresPersistence(t)
 	ctx := t.Context()
 
@@ -268,6 +271,7 @@ func TestGlobalAccessPolicy_UpdateIsAtomic(t *testing.T) {
 }
 
 func TestUpdateGlobalAccessPolicy_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.AccessPolicy {
 			created, err := s.CreateGlobalAccessPolicy(t.Context(), &ateapi.AccessPolicy{
@@ -288,6 +292,7 @@ func TestUpdateGlobalAccessPolicy_DiscardsMetadataEdits(t *testing.T) {
 }
 
 func TestUpdateAtespaceAccessPolicy_DiscardsMetadataEdits(t *testing.T) {
+	t.Parallel()
 	testUpdateDiscardsMetadataEdits(t,
 		func(t *testing.T, s *Persistence) *ateapi.AccessPolicy {
 			created, err := s.CreateAtespaceAccessPolicy(t.Context(), "team-a", &ateapi.AccessPolicy{

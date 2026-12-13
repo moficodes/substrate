@@ -25,6 +25,7 @@ import (
 )
 
 func TestCreateCSIDriver_UniqueConstraintMessages(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	if _, err := s.CreateCSIDriver(ctx, &ateapi.CsiDriver{
@@ -49,6 +50,7 @@ func TestCreateCSIDriver_UniqueConstraintMessages(t *testing.T) {
 }
 
 func TestUpdateCSIDriver_ConcurrentWriteReturnsConflict(t *testing.T) {
+	t.Parallel()
 	s := setupPostgresPersistence(t)
 	ctx := context.Background()
 	created, err := s.CreateCSIDriver(ctx, &ateapi.CsiDriver{
@@ -76,6 +78,7 @@ func TestUpdateCSIDriver_ConcurrentWriteReturnsConflict(t *testing.T) {
 }
 
 func TestCSIDriver_CorruptAndColumnTamper(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, tamperSQL string
 		tamperArg       any
