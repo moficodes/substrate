@@ -25,8 +25,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/yaml"
 )
 
@@ -185,8 +183,6 @@ func DeploySubstrateFixture(t *testing.T, ctx context.Context, clients *Clients,
 		}
 	}
 
-	waitForTerminatingNamespace(ctx, t, clients, atespace)
-
 	// The pool manifest also carries the namespace. Its cleanup is registered
 	// first so it runs last (t.Cleanup is LIFO), after the templates that
 	// select the pool's workers are gone.
@@ -194,7 +190,7 @@ func DeploySubstrateFixture(t *testing.T, ctx context.Context, clients *Clients,
 	poolManifest := renderManifest(t, manifests.Pool, inline, blocks)
 	ApplyManifest(t, poolManifest)
 	t.Cleanup(func() {
-		delArgs := []string{"delete", "--ignore-not-found", "--wait=false", "-f", poolManifest}
+		delArgs := []string{"delete", "--ignore-not-found", "-f", poolManifest}
 		if KubeConfig != "" {
 			delArgs = append([]string{"--kubeconfig=" + KubeConfig}, delArgs...)
 		}
@@ -246,29 +242,4 @@ func DeploySubstrateFixture(t *testing.T, ctx context.Context, clients *Clients,
 		}
 	}
 	return atespace, created
-}
-
-// waitForTerminatingNamespace waits for a namespace that is still terminating
-// from an earlier test's non-blocking cleanup before re-applying its manifest.
-func waitForTerminatingNamespace(ctx context.Context, t *testing.T, clients *Clients, name string) {
-	t.Helper()
-	waitCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	for {
-		ns, err := clients.K8s.CoreV1().Namespaces().Get(waitCtx, name, metav1.GetOptions{})
-		if apierrors.IsNotFound(err) {
-			return
-		}
-		if err != nil {
-			t.Fatalf("checking namespace %q before fixture deploy: %v", name, err)
-		}
-		if ns.DeletionTimestamp.IsZero() {
-			return
-		}
-		select {
-		case <-waitCtx.Done():
-			t.Fatalf("timed out waiting for terminating namespace %q to delete: %v", name, waitCtx.Err())
-		case <-time.After(200 * time.Millisecond):
-		}
-	}
 }

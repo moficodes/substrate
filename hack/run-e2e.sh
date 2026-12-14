@@ -237,7 +237,7 @@ fi
 # Build and publish the shared fixture and worker images once so the per-suite
 # test binaries rewrite ko:// references without invoking ko per test. Direct
 # `go test` runs without E2E_KO_IMAGES fall back to resolving once per binary.
-if [[ -n "${KO_DOCKER_REPO:-}" && -z "${E2E_KO_IMAGES:-}" && ( "${target_path}" == "./internal/e2e/suites"* || "${target_path}" == "internal/e2e/suites"* ) ]]; then
+if [[ -n "${KO_DOCKER_REPO:-}" && -z "${E2E_KO_IMAGES:-}" && ( "${target_paths[0]:-}" == "./internal/e2e/suites"* || "${target_paths[0]:-}" == "internal/e2e/suites"* ) ]]; then
     worker_pkg="go.ate.dev/substrate/cmd/ateworker-gvisor"
     if [[ "${E2E_SANDBOX_CLASS:-}" == "microvm" ]]; then
         worker_pkg="go.ate.dev/substrate/cmd/ateworker-microvm"
