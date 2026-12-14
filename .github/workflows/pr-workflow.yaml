@@ -74,6 +74,11 @@ jobs:
     # sets, which marks t.Error output for the failure report below
     - name: unit tests
       run: |
+        mkdir -p "${ARTIFACTS}/telemetry"
+        python3 .github/scripts/pr-workflow/collect-ci-metrics.py unit "${ARTIFACTS}/telemetry" &
+        TELEM_PID=$!
+        trap 'rc=$?; kill -TERM "${TELEM_PID}" 2>/dev/null || true; wait "${TELEM_PID}" 2>/dev/null || true; exit "${rc}"' EXIT
+        sleep 1
         go -C tools/junittool run . register "${ARTIFACTS}/unit.xml"
         hack/run-tool.sh gotestsum --junitfile "${ARTIFACTS}/unit.xml" \
           --jsonfile "${ARTIFACTS}/unit.json" \
@@ -421,7 +426,13 @@ jobs:
         E2E_SANDBOX_CLASS: ${{ matrix.sandbox == 'microvm' && 'microvm' || '' }}
         E2E_PARALLELISM: 8
         E2E_JUNIT_FILE: ${{ github.workspace }}/_artifacts/${{ env.LANE }}.xml
-      run: hack/run-e2e-kind.sh -args --no-color --preview="${ATE_PREVIEW}"
+      run: |
+        mkdir -p "${ARTIFACTS}/telemetry"
+        python3 .github/scripts/pr-workflow/collect-ci-metrics.py e2e "${ARTIFACTS}/telemetry" &
+        TELEM_PID=$!
+        trap 'rc=$?; kill -TERM "${TELEM_PID}" 2>/dev/null || true; wait "${TELEM_PID}" 2>/dev/null || true; exit "${rc}"' EXIT
+        sleep 1
+        hack/run-e2e-kind.sh -args --no-color --preview="${ATE_PREVIEW}"
     # The lane must have reported tests; a `-run` filter that stops matching
     # otherwise leaves it green and empty. run-e2e.sh registers the lane in the
     # manifest, and refuses to run in CI without E2E_JUNIT_FILE.
